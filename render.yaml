@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: supplymind-engine-jk
+    runtime: docker
+    dockerfilePath: ./engine.Dockerfile
+    dockerContext: .
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: ENGINE_KEY
+        generateValue: true
+  - type: web
+    name: supplymind-api-jk
+    runtime: docker
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: ENGINE_URL
+        sync: false
+      - key: ENGINE_KEY
+        fromService:
+          type: web
+          name: supplymind-engine-jk
+          envVarKey: ENGINE_KEY

@@ -78,7 +78,7 @@ test("forecast detail, stock change, simulation, warehouse and alerts", async ({
   await btn(p, "Save").click();
   await p.getByLabel("Scenario name").fill("Festival");
   await btn(p, "Save changes").click();
-  await expect(p.getByText("Festival")).toBeVisible();
+  await expect(p.locator(".rowline").filter({hasText:"Festival"})).toBeVisible();
   await btn(p, "Warehouse 3D").click();
   await p.locator(".racks button").nth(4).click();
   await expect(p.getByText(/units · Rack 5$/)).toBeVisible();

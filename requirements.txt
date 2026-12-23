@@ -1,0 +1,4 @@
+-r ml/requirements.txt
+-r week2/requirements.txt
+-r week3/requirements.txt
+ortools==9.15.6755

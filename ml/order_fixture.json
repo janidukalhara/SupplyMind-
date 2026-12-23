@@ -1,0 +1,12 @@
+{
+  "description": "Fictional integer units. Test only the order-up-to calculation before checking timing, capacity, minimums and budget.",
+  "leadDays": 2,
+  "reviewDays": 1,
+  "forecast": [18, 22, 20],
+  "usableOnHand": 35,
+  "reserved": 5,
+  "confirmedWithinWindow": 12,
+  "safetyStock": 6,
+  "packSize": 10,
+  "expected": {"target": 66, "position": 42, "rawNeed": 24, "order": 30}
+}

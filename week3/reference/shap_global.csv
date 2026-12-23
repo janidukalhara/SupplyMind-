@@ -1,0 +1,13 @@
+feature,mean_abs_shap
+adjusted7,0.38365778
+mean7,0.14673503
+weekday,0.10162474
+adjusted28,0.09572616
+adjusted_week,0.08845308
+mean28,0.06114172
+adjusted_last,0.04026893
+last,0.03579385
+week,0.025391955
+oos7,0.019006167
+h,0.003282672
+unresolved7,0.0001502581

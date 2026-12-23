@@ -1,0 +1,5 @@
+mlflow==3.10.1
+fastapi>=0.115,<0.142
+pydantic>=2.9,<3
+uvicorn>=0.30,<0.53
+httpx==0.28.1

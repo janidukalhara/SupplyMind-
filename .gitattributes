@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.parquet -text
+*.ubj -text
+*.png -text
+*.npz -text
+ml/prepared/reference/** -text
+week2/results/** -text
+models/** -text

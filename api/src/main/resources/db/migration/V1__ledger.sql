@@ -1,0 +1,16 @@
+create table users(username text primary key,hash text not null,role text not null,active boolean default true);
+create table tokens(digest text primary key, username text references users,expires timestamptz);
+create table suppliers(id int primary key,name text not null,lead int check(lead between 1 and 6),contact text);
+create table stock(id int primary key, site int not null,sku int not null,supplier int references suppliers,capacity int check(capacity>0),cost int check(cost>0),pack int check(pack>0),unique(site,sku));
+create table lots(id serial primary key,item int references stock,qty int check(qty>=0),expiry int not null);
+create table orders(id serial primary key,item int references stock,qty int check(qty>0),received int default 0 check(received between 0 and qty),eta int,status text,price int,created_by text);
+create table transfers(id serial primary key,item int references stock,destination int references stock,qty int check(qty>0),expiry int,status text);
+create table events(id serial primary key,item int references stock,delta int,reason text,actor text,created timestamptz default now());
+create table actions(id serial primary key,request_id uuid unique,actor text,operation text,detail text,created timestamptz default now());
+create table acknowledged(code text primary key);
+create table scenarios(id serial primary key,name text,inputs text,actor text);
+create table revision(id int primary key,rev int);
+insert into revision values(1,0);
+create index lots_fefo on lots(item,expiry);
+create index events_item on events(item);
+alter table actions add column fingerprint text;

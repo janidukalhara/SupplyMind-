@@ -1,0 +1,10 @@
+{
+  "frozen_sha256": "8d4b7c617fba005a6cf4d253d3b736b055891e3bf48e27d2c874fd54a1b80df3",
+  "eval_sha256": "1b118840664280c6b88bffc84c80ee1f54c05d911e354b7599e5da10995e960e",
+  "first": "2024-06-26",
+  "last": "2024-07-02",
+  "chosen": "recovered_2",
+  "n": 700,
+  "coverage80": 0.7714285714285715,
+  "mean_width": 1.139615103142602
+}

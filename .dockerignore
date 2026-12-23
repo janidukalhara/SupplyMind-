@@ -1,0 +1,11 @@
+.git
+.env*
+**/.venv*
+**/__pycache__
+**/node_modules
+**/.next
+ml/data
+ml/prepared
+ml/runs
+week3/tracking
+api/target

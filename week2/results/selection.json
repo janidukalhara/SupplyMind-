@@ -1,0 +1,69 @@
+{
+  "dataset": "Dingdong-Inc/FreshRetailNet-50K",
+  "revision": "c374e85975c82816c495acfa904cc55ab14a47d3",
+  "pairs": 100,
+  "features": [
+    "last",
+    "week",
+    "mean7",
+    "mean28",
+    "oos7",
+    "h",
+    "weekday"
+  ],
+  "unit": "normalised observed sales",
+  "policy": "Rank by pooled WAPE. Exact ties prefer lower RMSE then the fixed model order.",
+  "selected": "XGBoost",
+  "models": {
+    "Seasonal Naive": "week",
+    "LightGBM": {
+      "objective": "regression_l1",
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "max_depth": 5,
+      "min_data_in_leaf": 20,
+      "num_threads": 2,
+      "verbosity": -1,
+      "force_col_wise": true,
+      "deterministic": true,
+      "seed": 42
+    },
+    "XGBoost": {
+      "objective": "reg:absoluteerror",
+      "eta": 0.05,
+      "max_depth": 5,
+      "min_child_weight": 20,
+      "tree_method": "hist",
+      "nthread": 2,
+      "seed": 42,
+      "device": "cpu"
+    }
+  },
+  "rounds": 140,
+  "python": "3.12.16",
+  "platform": "Linux",
+  "pandas": "2.2.3",
+  "numpy": "2.3.5",
+  "pyarrow": "25.0.1",
+  "xgboost": "3.1.3",
+  "lightgbm": "4.6.0",
+  "source_files": {
+    "daily.parquet": "90a80687ae24241a5d6522e5aebd73bc731c96e2a044aa2e7bdc7b3125f33782",
+    "train_69.parquet": "6c6c2b5657559b11b175e291422b948010ffd6fea30c6ff02900e6bdb3867df7",
+    "train_76.parquet": "d412c24ecf811852cc57d7b46f5e071899bd3deb756ba2f308e034c469df18bd",
+    "train_83.parquet": "12a786e855c0280ddda53463279b2625858f273980677c5a1aaccbcf72f0958c",
+    "validation_69.parquet": "e037a37a3e79f60c374d141c7244dc8c2c162f2622a5df4a7c68c3a0ee028dcb",
+    "validation_76.parquet": "88eb1b1aa2b17511e27fb610a005bb1209a3c552eed9c546e0b1d3800105be23",
+    "validation_83.parquet": "efa517dff43f9ee48683ad1c7b1da5b60e6180680e7a315aba953fbda6209d56"
+  },
+  "refit": {
+    "cutoff": "2024-06-25",
+    "rows": 41300,
+    "forecasts": 700,
+    "filename": "selected.ubj",
+    "sha256": "d49c63b0beb23e7ae0f2bf4902dbd7cad5f4c82c6b473daa7119c11e41a0b30e",
+    "reload_verified": true
+  },
+  "evaluation_file_used": false,
+  "wall_time_seconds": 7.665
+}

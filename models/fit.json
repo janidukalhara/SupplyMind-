@@ -1,0 +1,42 @@
+{
+  "train": {
+    "hourly_count_mismatch": 0,
+    "hourly_total_mismatch": 0,
+    "missing_optional": 0,
+    "rows": 4500000,
+    "zero_sales": 200760,
+    "stockout_days": 1992006
+  },
+  "validation": {
+    "n": 350000,
+    "mae": 0.413451749252701,
+    "wape": 34.55912072693255,
+    "rmse": 0.6972390825060136,
+    "bias": -0.1451482193037975
+  },
+  "radius": [
+    0.5002990865562611,
+    0.5113821592345034,
+    0.5714527320701621,
+    0.6736011422425239,
+    0.6900623146506728,
+    0.5448972077378442,
+    0.5897338610840319
+  ],
+  "params": {
+    "objective": "regression_l1",
+    "learning_rate": 0.065,
+    "num_leaves": 48,
+    "min_data_in_leaf": 160,
+    "max_bin": 127,
+    "deterministic": true,
+    "force_col_wise": true,
+    "verbosity": -1,
+    "num_threads": 3,
+    "seed": 42
+  },
+  "fit_rows": 2800000,
+  "cutoff": "2024-06-25",
+  "model_sha256": "7a097d8337334390ec72a0dc0758ea138023bc830cb5697d9f95a39c49437f7f",
+  "forecast_sha256": "5c0969b426fd82ed37df4b65defd2a64901646db92eab5f1e07b9148c1634b6f"
+}

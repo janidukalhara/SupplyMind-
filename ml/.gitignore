@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+data/
+runs/
+*.parquet
+*.joblib
+.env*
+!.env.example
+mlruns/
+mlartifacts/
+*.db
+!prepared/reference/*.parquet

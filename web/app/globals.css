@@ -987,3 +987,106 @@ tbody tr:hover {
     min-height: 315px;
   }
 }
+.business,
+.fields,
+.gate form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fields label:not(.row),
+.gate label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: #54647d;
+}
+.fields input,
+.fields select,
+.gate input {
+  width: 100%;
+}
+.fields input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #435eee;
+}
+.fields button {
+  justify-self: start;
+}
+.business .drop {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 28px 8px;
+  gap: 10px;
+  border: 1px dashed #94a7f8;
+  background: #f6f8ff;
+  color: #4259d9;
+  border-radius: 14px;
+  margin-bottom: 14px;
+}
+.drop input {
+  background: #fff;
+  font-size: 12px;
+}
+.tabstrip,
+.businessBanner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tabstrip button {
+  border: 1px solid var(--border);
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: white;
+}
+.tabstrip button[aria-pressed="true"] {
+  background: #405cef;
+  color: white;
+  border-color: #405cef;
+}
+.businessBanner {
+  background: #e8eeff;
+  color: #344eae;
+  padding: 15px;
+  border-radius: 14px;
+  text-align: left;
+}
+.businessBanner span {
+  margin-left: auto;
+  font-weight: 700;
+}
+.problem {
+  color: #ab3243;
+  background: #ffedf1;
+  border-radius: 10px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.gridFields {
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  align-items: end;
+  margin-bottom: 20px;
+}
+.gate {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  height: 100dvh;
+  background: radial-gradient(ellipse at top, #dbe6ff, transparent);
+}
+.gate form {
+  width: min(390px, 90vw);
+  padding: 28px;
+}
+.business .panel,
+.mode {
+  overflow-wrap: anywhere;
+}
+.business td input {
+  max-width: 110px;
+}

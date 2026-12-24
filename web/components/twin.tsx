@@ -47,9 +47,12 @@ function Structure({
     for (let i = -11; i <= 11; i++) {
       box(i * 0.5, 0.06, 3.75, 0.3, 0.02, 0.045, "#fff5ae");
     }
+    const cols = Math.max(4, Math.ceil(Math.sqrt(bins.length * 1.3)));
+    const rows = Math.max(3, Math.ceil(bins.length / cols));
     for (const [idx, a] of bins.entries()) {
-      const x = ((idx % 4) - 1.5) * 2.95,
-        z = (Math.floor(idx / 4) - 1) * 2.85 - 0.7,
+      const start = keys.current.length;
+      const x = ((idx % cols) - (cols - 1) / 2) * 2.95,
+        z = (Math.floor(idx / cols) - (rows - 1) / 2) * 2.85,
         id = a.id;
       const state =
         selected === id
@@ -110,6 +113,16 @@ function Structure({
       }
       box(x, 2.65, z, 2.56, 0.14, 1.23, state, id);
       box(x, 2.75, z, 0.88, 0.08, 0.45, "#f7fbff", id);
+      for (let n = start; n < keys.current.length; n++) {
+        g.getMatrixAt(n, obj.matrix);
+        obj.matrix.decompose(obj.position, obj.quaternion, obj.scale);
+        obj.scale.x *= 4 / cols;
+        obj.scale.z *= 3 / rows;
+        obj.position.x *= 4 / cols;
+        obj.position.z = (obj.position.z * 3) / rows - 0.7;
+        obj.updateMatrix();
+        g.setMatrixAt(n, obj.matrix);
+      }
     }
     // Dispatch bay, pallet and forklift
     box(-3.5, 0.22, 4, 1.6, 0.25, 1.2, "#7d513d");
@@ -134,7 +147,7 @@ function Structure({
   return (
     <instancedMesh
       ref={mesh}
-      args={[undefined, undefined, 900]}
+      args={[undefined, undefined, 4500]}
       onClick={(e) => {
         const i = keys.current[e.instanceId ?? 0];
         if (i) {

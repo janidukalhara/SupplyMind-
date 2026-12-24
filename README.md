@@ -6,7 +6,13 @@ Forecast the next seven days of retail sales, inspect model drivers, simulate a 
 
 [Product requirements](docs/PRD.md) · [Training and evaluation](docs/MODEL_CARD.md) · [API and deployment](docs/DEPLOY.md) · [Data attribution](NOTICE.md)
 
-**Scope** — Portfolio application using historical FreshRetailNet-50K measurements and a fictional Sri Lankan distribution network. The replay clock starts on 25 June 2024. Product names, the three locations, stock levels, shelf lives, LKR values and supplier relationships are simulated. A recorded sale is not a direct measurement of unmet demand. No action sends a real purchase order.
+## Use your own business data
+
+[Upgrade on Windows and import your first file](docs/BUSINESS.md) · [CSV template](web/public/sales-template.csv) · [Excel template](web/public/sales-template.xlsx) · [Security review](docs/SECURITY.md)
+
+Sign in as admin and open **Business data → Import**. Review and activate a company snapshot to replace the demo in that workspace. Manage warehouses, stock lines and suppliers, close daily sales, retrain models, monitor drift and download PDF or Excel reports. Use separate administrator accounts for other companies. The full stack is required. The local Compose API defaults to port 18080.
+
+**Demo data** — Portfolio application using historical FreshRetailNet-50K measurements and a fictional Sri Lankan distribution network. The replay clock starts on 25 June 2024. Product names, the three locations, stock levels, shelf lives, LKR values and supplier relationships are simulated. A recorded sale is not a direct measurement of unmet demand. No action sends a real purchase order.
 
 ## Start on Windows 11
 
@@ -45,7 +51,7 @@ docker compose stop
 docker compose start
 ```
 
-On an 8 GB laptop, run model retraining separately from Docker. The full model is already trained. Use the [native setup](docs/DEPLOY.md) if Docker is unavailable.
+On an 8 GB laptop, run full benchmark training separately from Docker. Company training runs inside the engine. Use the [native setup](docs/DEPLOY.md) if Docker is unavailable.
 
 ### 3. Walk through a decision
 

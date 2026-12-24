@@ -11,10 +11,12 @@ The integrated release was exercised with Java 21, PostgreSQL 17, Python 3.12, a
 | Week 2 independent reload | Model checksum, 700 predictions and validation metrics reproduced |
 | MLflow | 10 completed reference runs |
 | Stack acceptance | HTTP checks passed with a new PostgreSQL database, real Spring Boot and FastAPI |
-| Frontend | Production build succeeded and all 5 Playwright tests passed |
+| Frontend | Production build succeeded and all 6 Playwright tests passed |
 | Offline demo | Chromium with networking disabled rendered the 3D scene, approved an order and optimised a scenario |
 
 The API suite checks missing authentication, viewer restrictions, token revocation, negative stock rollback, version conflicts, duplicate receipt retries, invalid transitions, partial and complete receipts, transfers, supplier changes, scenarios, inference and zero-budget planning. The browser suite covers the mobile menu and search, demo session state, controls, acknowledgements, the 3D rack directory, supplier editing, admin authentication, live inference and solver status.
+
+The business release adds six Python tests for file validation, templates, model behavior and mocked email. The business API suite covers activation, a second company, roles, stale workspace protection, catalogue changes, supplier performance, negative stock rollback, retraining, both report formats and 28 daily closes with measured error drift. The new browser journey creates a company from XLSX, runs inference, downloads Excel, closes sales and replaces the snapshot with CSV. Provider integration, the Windows helper and live SMTP still need environment-specific verification.
 
 ## Repeat the checks
 
@@ -25,6 +27,7 @@ $py = ".\.venv\Scripts\python.exe"
 & $py -m unittest discover -s ml
 & $py -m unittest discover -s week3
 & $py tests/test_global.py
+& $py tests/test_business.py
 & $py week2/verify.py week2/results
 mvn -B -f api/pom.xml test
 cd web
@@ -44,11 +47,12 @@ docker compose -p supplymindqa01 up -d --build
 cd web
 npm test
 cd ..
+& $py tests/business_flow.py
 docker compose -p supplymindqa01 stop
 Remove-Item Env:ADMIN_PASSWORD
 ```
 
-Without ADMIN_PASSWORD the signed-in browser test is skipped. CI generates disposable credentials and uses an isolated Compose project on the runner.
+Use a new disposable database for every run. Without ADMIN_PASSWORD the signed-in browser tests are skipped. CI generates disposable credentials and uses an isolated Compose project on the runner.
 
 ## Manual acceptance
 

@@ -22,13 +22,29 @@ if sha(MODELS / "global.txt") != fit["model_sha256"]:
 model = lgb.Booster(model_file=str(MODELS / "global.txt"))
 
 
+key = os.getenv("ENGINE_KEY", "")
+if len(key) < 32:
+    raise RuntimeError(
+        "Set ENGINE_KEY to a private random value of 32 characters or more."
+    )
+
+
 @app.middleware("http")
 async def internal(request: Request, call_next):
-    key = os.getenv("ENGINE_KEY", "local")
     if request.url.path != "/health" and not secrets.compare_digest(
         request.headers.get("X-Engine-Key", "").encode(), key.encode()
     ):
         return JSONResponse({"detail": "Unauthorised"}, status_code=401)
+    if request.method == "POST":
+        size = request.headers.get("content-length", "")
+        if (
+            not size.isdecimal()
+            or len(size) > 10
+            or "transfer-encoding" in request.headers
+        ):
+            return JSONResponse({"detail": "Content length required"}, status_code=411)
+        if int(size) > 3_000_000:
+            return JSONResponse({"detail": "Request too large"}, status_code=413)
     return await call_next(request)
 
 
@@ -123,3 +139,8 @@ def optimize(x: Plan):
         cost=sum(solver.value(c) for c in cost),
         unmet=sum(solver.value(l) for l in lost),
     )
+
+
+from business import router
+
+app.include_router(router)

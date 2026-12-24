@@ -25,3 +25,6 @@ week3/tracking/
 *.db
 .DS_Store
 web/SupplyMind_Demo.html
+
+*.dump
+*.backup

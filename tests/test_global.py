@@ -3,6 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "week3"))
+import secrets
+
+os.environ.setdefault("ENGINE_KEY", secrets.token_hex(24))
 from engine import app, model, matrix, np, MODELS
 from fastapi.testclient import TestClient
 

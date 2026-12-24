@@ -9,3 +9,6 @@ ml/prepared
 ml/runs
 week3/tracking
 api/target
+
+*.dump
+*.backup

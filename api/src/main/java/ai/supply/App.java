@@ -22,6 +22,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.*;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+@org.springframework.scheduling.annotation.EnableScheduling
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 public class App {
 
@@ -70,6 +71,22 @@ public class App {
         HttpServletResponse res,
         FilterChain chain
       ) throws ServletException, IOException {
+        res.setHeader("Cache-Control", "no-store");
+        if ("POST".equals(r.getMethod())) {
+          long max = Set.of("/api/preview", "/api/activate").contains(
+            r.getRequestURI()
+          )
+            ? 2900000
+            : 100000;
+          if (r.getContentLengthLong() > max) {
+            res.sendError(413);
+            return;
+          }
+          if (r.getContentLengthLong() < 0) {
+            res.sendError(411);
+            return;
+          }
+        }
         String h = r.getHeader("Authorization");
         if (h != null && h.startsWith("Bearer ") && h.length() < 150) {
           db.query(

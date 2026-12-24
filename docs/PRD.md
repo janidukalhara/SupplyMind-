@@ -4,7 +4,7 @@
 
 A perishable-goods planner needs to identify likely shortages, see how uncertain each prediction is, and choose a practical response. A warehouse operator needs traceable movements. A manager needs to control approvals and distinguish the impact of a proposed plan from actual receipts.
 
-The portfolio release supports one shared organisation, three demonstration locations, twelve shared products, four suppliers and a seven-day forecast horizon. The 36 visible series use a real historical slice. The trained model covers the complete 50,000-series benchmark and accepts other histories of the same shape and scale through its API.
+The demo starts with one organisation, three demonstration locations, twelve shared products, four suppliers and a seven-day forecast horizon. The 36 visible series use a real historical slice. The trained model covers the complete 50,000-series benchmark and accepts other histories of the same shape and scale through its API.
 
 ## User journeys and acceptance criteria
 
@@ -19,9 +19,13 @@ The portfolio release supports one shared organisation, three demonstration loca
 | 07 | Warehouse, suppliers and alerts | Select any of twelve racks, change the visible projection day, inspect batches, edit lead times and acknowledge active risk codes. Provide a rack grid without WebGL. |
 | 08 | Release | Run Python, Java, HTTP and Playwright checks. Build the production UI. Supply Docker, CI, deployment configuration and a repeatable demo. Hosted availability requires provider approval and post-deploy checks. |
 
+## Business release acceptance
+
+Use the [business data guide](BUSINESS.md) for the import contract and limits. A validated snapshot replaces demo data only on confirmation. Administrators can onboard separate companies. A bad file, stale edit, insufficient stock or failed training must leave the ledger intact. Forecast dates follow the latest sales date. Retraining, drift checks, stock alerts, supplier scoring and PDF/XLSX reports use the active company. Historical benchmark scores apply only to the replay.
+
 ## Operating rules
 
-- The forecast date follows the last recorded day. Each visible product has a fixed sales history. Inventory adjustments affect projections and proposals. They do not rewrite observed sales.
+- The forecast date follows the last recorded day. Business history grows when a trading day closes. Replay history is fixed. Inventory adjustments affect projections and proposals. They do not rewrite observed sales.
 - Order calculation uses forecast demand through lead time plus one review day. Add a 10% buffer, subtract stock net of projected expiry and confirmed arrivals in that window, then round the positive shortfall up to a whole case. Check the storage limit before committing. Delays past day seven require another forecast.
 - Only sent and partially received orders count as expected purchase arrivals. Draft and approved orders remain proposals. Existing transfers in transit are estimated to arrive on day one. Actual ledger quantities change at dispatch and confirmation.
 - In the projection, expire lots at the start of their expiry day, accept receipts within capacity, then issue the earliest-expiring units first. Daily unmet sales are lost. New projected purchases are assumed usable throughout the horizon. An actual mixed-lot transfer conservatively carries its earliest expiry.
@@ -41,6 +45,11 @@ The portfolio release supports one shared organisation, three demonstration loca
 | Adjust stock, receive goods and confirm arrivals | | | | ✓ | ✓ |
 | Acknowledge risk | | ✓ | ✓ | ✓ | ✓ |
 | Manage users and inspect the audit trail | | | | | ✓ |
+| Export business reports | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Edit catalogues and register suppliers | | | ✓ | | ✓ |
+| Close the trading day | | | ✓ | ✓ | ✓ |
+| Manually retrain | | ✓ | ✓ | | ✓ |
+| Activate a snapshot and set email recipient | | | | | ✓ |
 
 ## Technical architecture
 
@@ -59,10 +68,8 @@ flowchart TD
   UI -->|Demo only| Tab[Browser session storage]
 ```
 
-The browser never receives the database password or engine key. The Java service validates operational changes. The UI computes reorder explanations and scenario projections. A local exhaustive search handles offline transfer planning. A failed remote optimisation explicitly falls back to local search.
+The browser never receives the database password or engine key. The Java service validates operational changes. The UI computes reorder explanations and scenario projections. A local exhaustive search handles offline transfer planning. Business mode reports an engine outage if remote optimisation fails.
 
 ## Release boundaries and controls
 
-The replay has no live POS connector, supplier EDI, cross-tenant isolation, automatic daily retraining, email or SMS dispatch, or background clock. In-app warnings are derived on refresh. The application supports existing products and sites. Production onboarding of new catalogues needs authenticated ingestion, unit reconciliation, durable forecasting jobs and tenant-level access control.
-
-Before a business pilot, require a second out-of-time evaluation, calibrated intervals by category, input drift monitoring, business cost validation, database backup and restore tests, independent permission review, managed identity or MFA, recovery procedures, security headers, rate limits at the edge and measured load tests. There is no production availability or accuracy guarantee.
+Business input is a file or daily close. POS streaming, automatic purchasing, supplier EDI, SMS and unattended date changes remain outside this release. See the [security review](SECURITY.md) for pilot controls and open checks. No production availability or business accuracy is guaranteed.

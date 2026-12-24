@@ -1,7 +1,88 @@
 import seed from "../seed.json";
 export { seed };
 export const sites = ["Colombo Central", "Kandy North", "Galle South"];
-export type Item = (typeof seed.items)[number];
+export type Item = (typeof seed.items)[number] & {
+  code?: string;
+  origin?: string;
+  method?: string;
+  drift?: number | null;
+  observations?: number;
+};
+export type Result = {
+  id: number;
+  forecast: number[];
+  shap: number[][];
+  method: string;
+  drift: number | null;
+  observations: number;
+};
+export type CompanyFields = {
+  errorDrift?: {
+    days: number;
+    prior: number | null;
+    recent: number | null;
+    alert: boolean;
+  };
+  workspace?: number;
+  company?: string;
+  run?: number;
+  trained?: string;
+  recipient?: string;
+  mail?: { status: string; created: string }[];
+  locations?: { id: number; name: string }[];
+  catalog?: Pick<
+    Item,
+    | "id"
+    | "sku"
+    | "site"
+    | "name"
+    | "supplier"
+    | "cost"
+    | "pack"
+    | "capacity"
+    | "code"
+  >[];
+  history?: { id: number; sales: number[]; outages: number[] }[];
+  performance?: {
+    id: number;
+    name: string;
+    ordered: number;
+    closed: number;
+    ontime: number;
+    overdue: number;
+    requested: number;
+    received: number;
+  }[];
+  analysis?: {
+    chosen: string;
+    origin: string;
+    columns: string[];
+    radius: number[] | null;
+    results: Result[];
+    validationN: number;
+    candidateWape: number | null;
+    baselineWape: number | null;
+  };
+};
+export function itemsFor(s: State): Item[] {
+  if (!s.workspace) return seed.items;
+  const pad = (xs: number[]) => [...Array(28).fill(0), ...xs].slice(-28);
+  return s.catalog!.map((b) => {
+    const t = s.history!.find((v) => v.id === b.id)!;
+    const result = s.analysis!.results.find((v) => v.id === b.id)!;
+    return {
+      ...b,
+      ...result,
+      sourceStore: b.site,
+      sourceProduct: b.sku,
+      history: pad(t.sales),
+      outages: pad(t.outages),
+      lots: [],
+      scale: 1,
+      origin: s.analysis!.origin,
+    };
+  });
+}
 export type Supplier = (typeof seed.suppliers)[number];
 export type Lot = { qty: number; expiry: number; item: number };
 export type Order = {
@@ -21,7 +102,7 @@ export type Move = {
   expiry: number;
   status: string;
 };
-export type State = {
+export type State = CompanyFields & {
   role: string;
   username: string;
   rev: number;
@@ -56,8 +137,10 @@ export const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 export const unit = (n: number) => Math.round(n).toLocaleString("en-US");
 export const money = (n: number) => "LKR " + unit(n);
 export const names = (id: number) => seed.items.find((x) => x.id === id)!;
-export function date(i: number) {
-  return new Date(Date.UTC(2024, 5, 25 + i)).toLocaleDateString("en-US", {
+export function date(i: number, origin = "2024-06-25") {
+  return new Date(
+    Date.parse(origin + "T00:00:00Z") + i * 86400000,
+  ).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
@@ -147,7 +230,7 @@ export function simulate(
       missed -= take;
     }
     return {
-      date: date(day),
+      date: date(day, item.origin),
       want,
       missed,
       wasted,
@@ -192,12 +275,12 @@ export function simulate(
       waste * item.cost +
       sum(days.map((d) => d.onHand)) * item.cost * 0.002,
     pre: sum(days.slice(0, lead - 1).map((x) => x.missed)),
-    code: item.id + "-" + status + "-" + qty + "-" + order,
+    alertCode: item.id + "-" + status + "-" + qty + "-" + order,
   };
 }
 export function planInput(item: Item, s: State, opts: Options) {
   const a = simulate(item, s, opts);
-  const routes = seed.items
+  const routes = itemsFor(s)
     .filter(
       (q) =>
         q.sku === item.sku && q.site !== item.site && q.site !== opts.closed,
@@ -258,7 +341,14 @@ export function localPlan(input: ReturnType<typeof planInput>) {
     }
   return plan;
 }
-export type Command = Record<string, string | number | boolean | Options> & {
+export type Command = Record<
+  string,
+  | string
+  | number
+  | boolean
+  | Options
+  | { item: number; units: number; outage: number }[]
+> & {
   op: string;
   id?: number;
   qty?: number;

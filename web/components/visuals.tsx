@@ -112,8 +112,11 @@ export function Trend({ bins }: { bins: Bin[] }) {
     const past = sum(bins.map((b) => Math.round(b.history[27 + i] * b.scale)));
     const future = sum(bins.map((b) => b.demand[i - 1]));
     return {
-      date: date(i),
-      Observed: i <= 0 ? past : undefined,
+      date: date(i, bins[0]?.origin),
+      Observed:
+        i <= 0 && bins.some((b) => (b.observations ?? 28) > -i)
+          ? past
+          : undefined,
       Predicted: i < 0 ? undefined : i === 0 ? past : future,
     };
   });
@@ -211,7 +214,7 @@ export function Trend({ bins }: { bins: Bin[] }) {
                 }}
               />
               <ReferenceLine
-                x={date(0)}
+                x={date(0, bins[0]?.origin)}
                 stroke="#9c90eb"
                 strokeDasharray="4 3"
               />

@@ -1,5 +1,7 @@
 # Deployment and API guide
 
+See the [business upgrade guide](BUSINESS.md) and [security review](SECURITY.md). Native Java uses port 8080. Docker publishes 18080 by default. Use a shared random ENGINE_KEY of at least 32 characters. Configure optional SMTP settings only on the engine. Use a dedicated PostgreSQL database and a role with permission to run Flyway and create schemas.
+
 The default setup is local. Directories are relative to the repository root. Production deployments need provider access, an empty PostgreSQL database and a consistent pair of service URLs. No secrets are committed.
 
 ## Native development without Docker
@@ -72,7 +74,11 @@ Use GitHub main as the source. Use free plans only where available. If a provide
 | GET /health | Public | API database readiness or engine status |
 | POST /api/login | Public | username and password return a bearer token |
 | GET /api/state | Signed in | Revision, user, role, suppliers, lots, orders, transfers, acknowledgements, recent movements and scenarios. Admin also sees users and audit rows. |
-| POST /api/command | Role-specific | op, current rev, unique UUID key and command fields |
+| POST /api/command | Role-specific | op, current workspace, rev, unique UUID key and command fields |
+| POST /api/preview | Admin | filename and base64 data, returns preview and digest |
+| POST /api/activate | Admin | preview inputs, digest, company, rev, workspace, fresh, confirm and replacement confirmation or new credentials |
+| POST /api/report | Company member | format pdf or xlsx, returns base64 data |
+| POST /api/inference | Company member | stock line id, returns seven sales forecasts and feature contributions |
 | POST /api/engine/forecast | Signed in | 28 sales values in history, 28 daily counts in outages, and ISO origin. Returns forecast, shap, radius and cutoff. |
 | POST /api/engine/optimize | Signed in | Routes, pack, seven shortage values, space, penalty and budget. Returns status, shipments, cost and unmet quantity. |
 | POST /api/logout | Signed in | Revokes the bearer token. |
@@ -97,3 +103,5 @@ Call authenticated routes with an Authorization header containing Bearer followe
 Mutations lock the shared revision in a transaction. For a transport retry, keep the entire request and key identical. For a stale revision, fetch state and review before resubmitting a new command. HTTP 400 indicates invalid data, 401 invalid credentials, 403 insufficient role and 409 a conflicting change. The front end reloads state after mutations. The API returns up to 500 recent movement records and 200 audit entries.
 
 The internal FastAPI engine exposes /forecast, /optimize and the earlier /predict endpoint for hourly Week 2 or Week 3 histories. Requests require X-Engine-Key. The original /predict route keeps its own Week 2 default. The integrated dashboard calls /forecast for the global model. See tests/integration.py for executable requests and response assertions.
+
+Business commands include location, removeLocation, product, removeProduct, vendor, closeDay, train and email. See [API examples](../tests/business_flow.py) for complete payloads and [the guide](BUSINESS.md) for role rules. Run these destructive suites only on a disposable database.

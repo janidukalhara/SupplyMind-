@@ -11,6 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
+    env:
+      API_PORT: "8080"
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -35,6 +37,7 @@ jobs:
           python -m unittest discover -s ml
           python -m unittest discover -s week3
           python tests/test_global.py
+          python tests/test_business.py
           python week2/verify.py week2/results
       - name: Spring service tests
         run: mvn -B -f api/pom.xml test
@@ -60,6 +63,8 @@ jobs:
       - name: Run browser journeys
         working-directory: web
         run: npm test
+      - name: Business API regression
+        run: python tests/business_flow.py
       - name: Clean up ephemeral stack
         if: always()
         run: docker compose down -v

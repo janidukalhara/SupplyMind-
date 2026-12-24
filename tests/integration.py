@@ -7,7 +7,7 @@ from pathlib import Path
 from time import sleep
 
 http = build_opener(ProxyHandler({}))
-base = "http://127.0.0.1:8080"
+base = "http://127.0.0.1:" + os.environ.get("API_PORT", "18080")
 
 
 def call(path, token="", body=None, expect=200):

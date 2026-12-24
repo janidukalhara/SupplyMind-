@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useMemo } from "react";
+import { Business, CompanyModel } from "../components/business";
 import { Button as B } from "@/components/ui/button";
 import * as Modal from "@radix-ui/react-dialog";
 import {
@@ -54,7 +55,8 @@ import {
 } from "../components/visuals";
 import {
   seed,
-  sites,
+  sites as demoSites,
+  itemsFor,
   simulate,
   initial,
   State,
@@ -63,7 +65,6 @@ import {
   unit,
   sum,
   money,
-  names,
   sandbox,
   localPlan,
   planInput,
@@ -83,6 +84,7 @@ const pages = [
   "Suppliers",
   "Model lab",
   "Administration",
+  "Business data",
 ];
 const icons = [
   LayoutGrid,
@@ -96,6 +98,7 @@ const icons = [
   Truck,
   BrainCircuit,
   Settings2,
+  Layers,
 ];
 const sub = [
   "Seven-day outlook for your distribution network.",
@@ -109,6 +112,7 @@ const sub = [
   "Manage contact information and lead times.",
   "Review measured errors and model explanations.",
   "Manage access and review recorded actions.",
+  "Import sales, maintain your catalogue and close each trading day.",
 ];
 const api = process.env.NEXT_PUBLIC_API_URL || "";
 const pretty = (v: string) => v.replaceAll("_", " ");
@@ -116,7 +120,9 @@ function Product({ b }: { b: Bin }) {
   return (
     <div className="product">
       <span className={"fruit f" + b.sku}>
-        {
+        {b.code ? (
+          <Box size={17} />
+        ) : (
           [
             "🥑",
             "🥛",
@@ -131,11 +137,11 @@ function Product({ b }: { b: Bin }) {
             "🥕",
             "🍊",
           ][b.sku - 1]
-        }
+        )}
       </span>
       <div>
         <b>{b.name}</b>
-        <small>SKU-{String(b.sku).padStart(3, "0")}</small>
+        <small>{b.code || "SKU-" + String(b.sku).padStart(3, "0")}</small>
       </div>
     </div>
   );
@@ -253,7 +259,7 @@ async function call(path: string, token: string, body?: unknown) {
       ...(token ? { Authorization: "Bearer " + token } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(90000),
   });
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
@@ -348,7 +354,7 @@ function ModelReport() {
               Dingdong-Inc / FreshRetailNet-50K
             </a>{" "}
             under CC BY 4.0. Samples, lags and forecasts are derived. Product
-            names, locations, stock levels and LKR amounts are simulated.
+            locations, stock levels and LKR amounts are simulated.
           </p>
           <p>
             1 normalised sales unit = 40 scenario units. Estimates describe
@@ -362,8 +368,8 @@ function ModelReport() {
 export default function Page() {
   const [page, go] = useState(0),
     [menu, open] = useState(false),
-    [site, setSite] = useState(1),
-    [sku, setSku] = useState(1);
+    [pickedSite, setSite] = useState(1),
+    [pickedSku, setSku] = useState(1);
   const [state, set] = useState<State>(initial),
     [token, auth] = useState(""),
     [msg, toast] = useState(""),
@@ -381,17 +387,38 @@ export default function Page() {
     id: number;
   } | null>(null);
   const [error, fail] = useState("");
-  const bins = useMemo(
-    () =>
-      seed.items.filter((b) => b.site === site).map((b) => simulate(b, state)),
-    [state, site],
-  );
-  const a = bins[sku - 1],
-    id = a.id;
-  const siteName = sites[site - 1],
+  const real = !!state.workspace,
     mode = !!token;
+  const items = useMemo(() => itemsFor(state), [state]);
+  const names = (key: number) => items.find((b) => b.id === key)!;
+  const activeSites = (
+    state.locations || demoSites.map((name, i) => ({ id: i + 1, name }))
+  ).filter((s) => items.some((b) => b.site === s.id));
+  const sites: string[] = [];
+  for (const s of activeSites) sites[s.id - 1] = s.name;
+  const site = sites[pickedSite - 1] ? pickedSite : activeSites[0].id;
+  const bins = useMemo(
+    () => items.filter((b) => b.site === site).map((b) => simulate(b, state)),
+    [items, state, site],
+  );
+  const a = bins.find((b) => b.sku === pickedSku) || bins[0],
+    id = a.id,
+    sku = a.sku,
+    siteName = sites[site - 1];
+  const origin = state.analysis?.origin || "2024-06-25",
+    band = state.analysis ? state.analysis.radius : seed.fit.radius;
+  const [loading, load] = useState(true);
+  useEffect(() => {
+    refresh(null);
+  }, [state]);
+  useEffect(() => {
+    if (state.workspace) {
+      sessionStorage.removeItem("sm-replay");
+      localStorage.setItem("sm-business", "yes");
+    }
+  }, [state.workspace]);
   const risk = bins.filter((b) => b.status !== "Healthy");
-  const pending = risk.filter((b) => !state.acks.includes(b.code));
+  const pending = risk.filter((b) => !state.acks.includes(b.alertCode));
   const needs = bins.filter((b) => b.order).sort((a, b) => b.pre - a.pre);
   const admin = state.role === "admin",
     allowed = (...roles: string[]) =>
@@ -405,7 +432,7 @@ export default function Page() {
     sum(bins.map((b) => b.demand[i])),
   );
   const previous = Array.from({ length: 7 }, (_, i) =>
-    sum(bins.map((b) => Math.round(b.history[i + 21] * 40))),
+    sum(bins.map((b) => Math.round(b.history[i + 21] * b.scale))),
   );
   const order = (q: Bin) => {
     setSku(q.sku);
@@ -448,10 +475,12 @@ export default function Page() {
           set(data);
           auth(s);
         })
-        .catch(() => sessionStorage.removeItem("sm-session"));
+        .catch(() => sessionStorage.removeItem("sm-session"))
+        .finally(() => load(false));
     else {
       const local = sessionStorage.getItem("sm-replay");
       if (local) set(JSON.parse(local));
+      load(false);
     }
     return () => window.removeEventListener("keydown", k);
   }, []);
@@ -464,6 +493,7 @@ export default function Page() {
           ...c,
           key: crypto.randomUUID(),
           rev: state.rev,
+          workspace: state.workspace || 0,
         });
         set(await call("state", token));
       } else {
@@ -473,6 +503,7 @@ export default function Page() {
       }
       show("");
       toast(mode ? "Changes saved" : "Demo updated in this tab");
+      return true;
     } catch (e) {
       fail((e as Error).message);
       toast((e as Error).message);
@@ -509,6 +540,11 @@ export default function Page() {
         mode ? await call("engine/optimize", token, body) : localPlan(body),
       );
     } catch {
+      if (real) {
+        toast("Optimisation unavailable. Check the engine.");
+        solve(null);
+        return;
+      }
       solve(localPlan(body));
       toast("OR-Tools unavailable. Using local search.");
     } finally {
@@ -581,7 +617,9 @@ export default function Page() {
           <ArrowUpRight size={18} />
         </button>
       </header>
-      <small>{siteName} · 12 racks</small>
+      <small>
+        {siteName} · {bins.length} racks
+      </small>
       <Warehouse
         bins={bins}
         selected={0}
@@ -681,6 +719,30 @@ export default function Page() {
       />
     </label>
   );
+  if (loading) return <div className="empty">Loading workspace…</div>;
+  if (!mode && localStorage.getItem("sm-business") === "yes")
+    return (
+      <main className="gate">
+        <form className="panel" onSubmit={formLogin}>
+          <h1>SupplyMind AI</h1>
+          <p>Sign in to your business workspace.</p>
+          <label>
+            Username
+            <input name="username" required />
+          </label>
+          <label>
+            Password
+            <input name="password" required type="password" />
+          </label>
+          <p role="alert">{error}</p>
+          <B disabled={busy}>Sign in</B>
+        </form>
+      </main>
+    );
+  function formLogin(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    void login(new FormData(e.currentTarget));
+  }
   return (
     <div className="shell">
       {menu && (
@@ -728,7 +790,11 @@ export default function Page() {
         <div className="bottom">
           <div className="mode">
             <i />
-            {mode ? "Connected workspace" : "Historical replay"}
+            {real
+              ? state.company
+              : mode
+                ? "Connected workspace"
+                : "Historical replay"}
           </div>
           <button
             className="account"
@@ -789,7 +855,12 @@ export default function Page() {
             <div className="row">
               <span className="date">
                 <CalendarDays size={15} />
-                25 Jun 2024
+                {new Date(origin + "T00:00:00Z").toLocaleDateString("en-GB", {
+                  timeZone: "UTC",
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
               </span>
               <label className="location">
                 <MapPin size={16} />
@@ -807,6 +878,20 @@ export default function Page() {
               </label>
             </div>
           </div>
+          {page === 0 && !real && mode && admin && (
+            <button className="businessBanner" onClick={() => nav(11)}>
+              <Layers size={18} />
+              <b>Demo data</b> · Ready to use your own sales history?{" "}
+              <span>Import CSV or Excel →</span>
+            </button>
+          )}
+          {page === 0 && real && (
+            <button className="businessBanner" onClick={() => nav(11)}>
+              <Layers size={18} />
+              <b>{state.company}</b> · Sales through {origin} · Forecasts in
+              units <span>Manage data →</span>
+            </button>
+          )}
           {page === 0 && (
             <>
               <div className="metrics">
@@ -815,7 +900,7 @@ export default function Page() {
                   color="#4269f7"
                   title="Stock on hand"
                   value={unit(line("qty"))}
-                  hint="Units across 12 products"
+                  hint={"Units across " + bins.length + " products"}
                   series={demand.map((_, i) =>
                     sum(bins.map((b) => b.days[i].onHand)),
                   )}
@@ -850,7 +935,7 @@ export default function Page() {
                     (sum(bins.map((b) => b.cost * b.qty)) / 1e6).toFixed(2) +
                     "M"
                   }
-                  hint="LKR · simulated cost"
+                  hint={real ? "LKR · cost on hand" : "LKR · simulated cost"}
                   series={demand.map((_, i) =>
                     sum(bins.map((b) => b.days[i].onHand * b.cost)),
                   )}
@@ -921,10 +1006,19 @@ export default function Page() {
                       ))}
                     </select>
                   </header>
-                  <p>TreeSHAP · normalised sales</p>
+                  <p>
+                    {real
+                      ? a.method === "Company LightGBM"
+                        ? "TreeSHAP · units"
+                        : a.method + " · baseline components"
+                      : "TreeSHAP · normalised sales"}
+                  </p>
                   {shap
                     .slice(0, -1)
-                    .map((x, i) => ({ x, name: seed.columns[i] }))
+                    .map((x, i) => ({
+                      x,
+                      name: (state.analysis?.columns || seed.columns)[i],
+                    }))
                     .sort((a, b) => Math.abs(b.x) - Math.abs(a.x))
                     .slice(0, 5)
                     .map((d) => (
@@ -954,13 +1048,15 @@ export default function Page() {
                     onClick={async () => {
                       wait(true);
                       try {
-                        const r = await call("engine/forecast", token, {
-                          history: a.history,
-                          outages: a.outages,
-                          origin: "2024-06-25",
-                        });
+                        const r = real
+                          ? await call("inference", token, { id })
+                          : await call("engine/forecast", token, {
+                              history: a.history,
+                              outages: a.outages,
+                              origin: "2024-06-25",
+                            });
                         refresh({ ...r, id });
-                        toast("Live LightGBM prediction received");
+                        toast("Live forecast received");
                       } catch {
                         toast("Engine unavailable. Saved forecasts retained.");
                       } finally {
@@ -973,10 +1069,23 @@ export default function Page() {
                   </B>
                 </header>
                 <p>
-                  Series {a.sourceStore} / {a.sourceProduct} ·{" "}
-                  {selected === a ? "Saved LightGBM replay" : "API inference"} ·
-                  40 scenario units per normalised unit. Sign in for live
-                  inference.
+                  {real ? (
+                    <>
+                      {a.code} · {a.method} ·{" "}
+                      {selected === a ? "Saved forecast" : "API inference"} ·{" "}
+                      {a.observations} days available · actual units
+                    </>
+                  ) : (
+                    <>
+                      {" "}
+                      Series {a.sourceStore} / {a.sourceProduct} ·{" "}
+                      {selected === a
+                        ? "Saved LightGBM replay"
+                        : "API inference"}{" "}
+                      · 40 scenario units per normalised unit. Sign in for live
+                      inference.
+                    </>
+                  )}
                 </p>
                 <Grid
                   head={[
@@ -991,20 +1100,26 @@ export default function Page() {
                   {a.days.map((d, i) => (
                     <tr key={i}>
                       <td>{d.date}</td>
-                      <td>{Math.round(selected.forecast[i] * 40)}</td>
+                      <td>{Math.round(selected.forecast[i] * a.scale)}</td>
                       <td>
-                        {Math.max(
-                          0,
-                          Math.round(
-                            40 * (selected.forecast[i] - seed.fit.radius[i]),
-                          ),
-                        )}{" "}
-                        –{" "}
-                        {Math.round(
-                          40 * (selected.forecast[i] + seed.fit.radius[i]),
-                        )}
+                        {band && (a.observations ?? 28) >= 7
+                          ? Math.max(
+                              0,
+                              Math.round(
+                                a.scale * (selected.forecast[i] - band[i]),
+                              ),
+                            ) +
+                            " – " +
+                            Math.round(
+                              a.scale * (selected.forecast[i] + band[i]),
+                            )
+                          : "—"}
                       </td>
-                      <td>{Math.round(a.history[21 + i] * 40)}</td>
+                      <td>
+                        {real && (a.observations ?? 0) < 7 - i
+                          ? "—"
+                          : Math.round(a.history[21 + i] * a.scale)}
+                      </td>
                       <td>{d.onHand}</td>
                       <td>{d.missed}</td>
                     </tr>
@@ -1454,7 +1569,7 @@ export default function Page() {
                   pick={(i) => setSku(names(i).sku)}
                 />
                 <footer>
-                  <span>{date(day)}</span>
+                  <span>{date(day, origin)}</span>
                   <input
                     aria-label="Replay day"
                     type="range"
@@ -1509,7 +1624,7 @@ export default function Page() {
                     {b.pre} short before delivery
                     <small>{b.waste} potential expired units</small>
                   </div>
-                  {state.acks.includes(b.code) ? (
+                  {state.acks.includes(b.alertCode) ? (
                     <span className="tag green">Acknowledged</span>
                   ) : (
                     <B
@@ -1517,7 +1632,7 @@ export default function Page() {
                         !allowed("manager", "planner", "warehouse") || busy
                       }
                       variant="outline"
-                      onClick={() => act({ op: "ack", code: b.code })}
+                      onClick={() => act({ op: "ack", code: b.alertCode })}
                     >
                       Acknowledge
                     </B>
@@ -1563,7 +1678,29 @@ export default function Page() {
               ))}
             </div>
           )}
-          {page === 9 && <ModelReport />}
+          {page === 11 && (
+            <Business
+              state={state}
+              key={state.workspace + "-" + state.rev}
+              token={token}
+              request={call}
+              setState={set}
+              act={act}
+              busy={busy}
+              signIn={() => show("Sign in")}
+              goHome={() => {
+                setSku(1);
+                setSite(1);
+                nav(0);
+              }}
+            />
+          )}
+          {page === 9 &&
+            (real ? (
+              <CompanyModel state={state} act={act} busy={busy} />
+            ) : (
+              <ModelReport />
+            ))}
           {page === 10 && (
             <article className="panel">
               {admin ? (
@@ -1622,13 +1759,20 @@ export default function Page() {
             </article>
           )}
           <footer className="note">
-            <span>
-              Historical replay · Simulated inventory &amp; LKR prices ·{" "}
-              <a href="https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K">
-                FreshRetailNet-50K
-              </a>{" "}
-              · Dingdong-Inc / CC BY 4.0
-            </span>
+            {real ? (
+              <span>
+                {state.company} · Business inventory · LKR · Transfer fees are
+                scenario estimates
+              </span>
+            ) : (
+              <span>
+                Historical replay · Simulated inventory &amp; LKR prices ·{" "}
+                <a href="https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K">
+                  FreshRetailNet-50K
+                </a>{" "}
+                · Dingdong-Inc / CC BY 4.0
+              </span>
+            )}
             {mode ? (
               <button
                 onClick={() =>
@@ -1667,7 +1811,11 @@ export default function Page() {
                 ? "Use your SupplyMind account. Demo changes stay in this tab."
                 : siteName +
                   " · " +
-                  (mode ? "Connected workspace" : "Historical replay")}
+                  (real
+                    ? state.company
+                    : mode
+                      ? "Connected workspace"
+                      : "Historical replay")}
             </Modal.Description>
             {modal === "Search" && (
               <>
@@ -1896,7 +2044,7 @@ export default function Page() {
                   <label>
                     Destination
                     <select key={id} name="destination">
-                      {seed.items
+                      {items
                         .filter((b) => b.sku === sku && b.site !== site)
                         .map((b) => (
                           <option key={b.id} value={b.id}>
